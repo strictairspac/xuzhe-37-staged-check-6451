@@ -108,6 +108,35 @@ API 网关 `http://127.0.0.1:18276`。直接后端端口为 `19276`，数据库�
 }
 ```
 
+## 称重收发与封批
+
+烘前（`pre`）与烘后（`post`）两台秤分开报数。班长按烘干批次登记托盘清单和当批失水界限；托盘编号可跨批复用，读数乱序到达也只在同批同托盘内配对。
+
+- `POST /api/weighing-batches` 登记批次：编号、托盘清单、失水界限（千分整数）。编号重复返回 409。
+- `POST /api/weighing-batches/{id}/submissions` 提交一组读数，可同请求带 `"seal": true`；读数按顺序先收，封批前收下的都算进去。
+- `GET /api/weighing-batches` / `GET /api/weighing-batches/{id}` 查看配对、缺称清单和封批后另存的迟到读数。
+
+每张读数单的结果：
+
+| 结果 | 含义 |
+|---|---|
+| `accepted` | 收下，占用同批同托盘该秤的唯一槽位，返回回执 `receipt_id` |
+| `duplicate` | 原单重试，不新增读数，仍拿原回执 |
+| `rejected` | 退回：`ticket_conflict` 同秤同号改了重量、`slot_filled` 该槽位已收单、`tray_not_registered` 托盘未登记 |
+| `late` | 封批后到达，另存，不并入已封称重 |
+
+封批结果列出每个托盘还缺哪一称（`missing`），称齐才封批。封批成功时把已封称重原样生成试跑输入并排队执行（响应含 `run_id`），之后到达的读数另存，不影响已封快照。
+
+```json
+{
+  "readings": [
+    {"scale": "pre", "ticket": "S-1002", "tray": "T-1", "grams": 1000},
+    {"scale": "post", "ticket": "S-1001", "tray": "T-1", "grams": 900}
+  ],
+  "seal": true
+}
+```
+
 ## 目录与配置
 
 - `backend/src/domain/` 包含业务规格、输入、样本和机制实现。

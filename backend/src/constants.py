@@ -18,6 +18,9 @@ class Action(StrEnum):
     NEW_INPUT = "input.created"
     QUEUE = "run.queued"
     COMPLETE = "run.finished"
+    REGISTER_WEIGHING = "weighing.registered"
+    SUBMIT_WEIGHING = "weighing.submission"
+    SEAL_WEIGHING = "weighing.sealed"
 
 
 WRITERS = frozenset({Role.ADMIN, Role.OPERATOR})
